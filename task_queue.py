@@ -144,9 +144,11 @@ class TaskQueue:
         deadline = time.monotonic() + self.timeout_seconds
         executor = ThreadPoolExecutor()
 
-        # seed the pool with every task that has no dependencies
+        # seed with tasks that have no dependencies — use depends_on (immutable),
+        # not pending_deps (mutable), to avoid a race where a worker decrements
+        # pending_deps to 0 while the seeding loop is still iterating
         for t in tasks:
-            if pending_deps[t.id] == 0:
+            if not t.depends_on:
                 executor.submit(_run, t.id)
 
         all_done.wait(timeout=max(0.0, deadline - time.monotonic()))
